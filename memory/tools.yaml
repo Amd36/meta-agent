@@ -1,0 +1,90 @@
+version: 1
+
+tools:
+  - name: fetch_image
+    module: tools.tool_01
+    function: fetch_image
+    ID: 01
+    description: Download image bytes from a public URL.
+    inputs:
+      - name: url
+        type: string
+        required: true
+        description: Public URL pointing to the image file.
+      - name: timeout
+        type: float
+        required: false
+        default: 10.0
+        description: Request timeout in seconds.
+    output:
+      type: bytes
+      description: Raw image bytes (e.g. JPEG/PNG data).
+    errors:
+      - type: FetchImageError
+        description: Raised when the image cannot be fetched (invalid URL, network error, non-200 response, etc.).
+
+  - name: describe_image
+    module: tools.tool_02
+    function: describe_image
+    ID: 02
+    description: Generate a natural language description of an image.
+    inputs:
+      - name: image
+        type: bytes
+        required: true
+        description: Raw image bytes as returned by fetch_image.
+      - name: max_words
+        type: int
+        required: false
+        default: 50
+        description: Maximum number of words in the generated description.
+    output:
+      type: string
+      description: A natural language description of the image.
+    errors:
+      - type: DescribeImageError
+        description: Raised when the image description cannot be generated.
+
+  - name: fetch_text
+    module: tools.tool_03
+    function: fetch_text
+    ID: 03
+    description: Fetch text/html content from a public URL.
+    inputs:
+      - name: url
+        type: string
+        required: true
+        description: Public URL pointing to the resource returning text or HTML.
+      - name: timeout
+        type: float
+        required: false
+        default: 10.0
+        description: Request timeout in seconds.
+    output:
+      type: string
+      description: Decoded textual response body (HTML, JSON, or plain text).
+    errors:
+      - type: FetchTextError
+        description: Raised when text cannot be fetched (invalid URL, network error, non-200 response, or non-text content-type).
+
+  - name: describe_text
+    module: tools.tool_04
+    function: describe_text
+    ID: 04
+    description: Generate a concise description of text or HTML using an LLM.
+    inputs:
+      - name: text
+        type: string
+        required: true
+        description: Raw text or HTML content to be described.
+      - name: max_sentences
+        type: int
+        required: false
+        default: 2
+        description: Target number of sentences in the generated description.
+    output:
+      type: string
+      description: A natural language description of the provided text.
+    errors:
+      - type: DescribeTextError
+        description: Raised when the text description cannot be generated (LLM errors, invalid input, etc.).

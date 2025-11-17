@@ -1,0 +1,22 @@
+workflow:
+  agent: Jarvis
+  goal: Describe an image from a public URL in academic language using one sentence.
+  inputs:
+  - image_url
+  outputs:
+  - description
+  steps:
+  - id: step_1_fetch_image
+    tool: fetch_image
+    args:
+      url: ${inputs.image_url}
+      timeout: 10.0
+    output: image_bytes
+  - id: step_2_describe_image
+    tool: describe_image
+    args:
+      image: ${image_bytes}
+      max_words: 30
+    output: description
+  result:
+    from: description

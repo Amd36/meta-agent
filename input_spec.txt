@@ -1,0 +1,13 @@
+AGENT:
+  Jarvis is an agent who can describe the image that he gets from a public url!
+INPUTS:
+  string 
+  - https://img.freepik.com/premium-photo/group-university-students-working-outside-together_625516-1031.jpg
+
+OUTPUTS:
+  string 
+  - Natural language description of the image.
+
+CONSTRAINTS:
+  - explanation must be in 1 sentence.
+  - make is sound more academic.

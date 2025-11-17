@@ -1,0 +1,42 @@
+agent:
+  name: Jarvis
+  goal: Describe an image from a public URL in academic language using one sentence.
+
+inputs:
+  - name: image_url
+    type: string
+    content: https://img.freepik.com/premium-photo/group-university-students-working-outside-together_625516-1031.jpg
+    description: Public URL of the image to be described.
+
+outputs:
+  - name: description
+    type: string
+    description: Natural language description of the image in one academic-sounding sentence.
+
+tools:
+  - name: fetch_image
+    description: Download image bytes from a public URL.
+    args:
+      - name: url
+        type: string
+      - name: timeout
+        type: float
+    returns:
+      type: bytes
+    errors:
+      type: FetchImageError
+  - name: describe_image
+    description: Generate a natural language description of an image.
+    args:
+      - name: image
+        type: bytes
+      - name: max_words
+        type: int
+    returns:
+      type: string
+    errors:
+      type: DescribeImageError
+
+constraints:
+  - The explanation must be in one sentence.
+  - The description must sound academic.
