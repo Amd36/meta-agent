@@ -1,22 +1,22 @@
 workflow:
-  agent: Jarvis
-  goal: Describe an image from a public URL in academic language using one sentence.
+  agent: Arion
+  goal: Search the web with a provided public URL and describe essential information.
   inputs:
-  - image_url
+  - url
   outputs:
-  - description
+  - explanation
   steps:
-  - id: step_1_fetch_image
-    tool: fetch_image
+  - id: step_1_fetch_text
+    tool: fetch_text
     args:
-      url: ${inputs.image_url}
+      url: ${inputs.url}
       timeout: 10.0
-    output: image_bytes
-  - id: step_2_describe_image
-    tool: describe_image
+    output: fetched_text
+  - id: step_2_describe_text
+    tool: describe_text
     args:
-      image: ${image_bytes}
-      max_words: 30
-    output: description
+      text: ${fetched_text}
+      max_sentences: 2
+    output: explanation
   result:
-    from: description
+    from: explanation

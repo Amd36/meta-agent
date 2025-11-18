@@ -30,6 +30,19 @@ class WorkflowExecutor:
         # variable environment: name -> value
         self.vars: Dict[str, Any] = {}
 
+        # verbose mode
+        self.verbose = False
+
+    def set_verbose(self, v: bool = True) -> None:
+        """Enable or disable verbose logging for execution progress."""
+        self.verbose = bool(v)
+
+    def _log(self, *parts: object) -> None:
+        if not self.verbose:
+            return
+        msg = " ".join(str(p) for p in parts)
+        print(f"[workflow] {msg}")
+
     def load(self) -> None:
         if not os.path.exists(self.workflow_path):
             raise WorkflowExecutionError(f"workflow file not found: {self.workflow_path}")
@@ -40,12 +53,14 @@ class WorkflowExecutor:
             raise WorkflowExecutionError("Invalid workflow file: missing top-level 'workflow' mapping")
 
         self.workflow = data["workflow"]
+        self._log("Loaded workflow file:", self.workflow_path)
 
         # Load tools registry if available
         if os.path.exists(self.tools_registry_path):
             with open(self.tools_registry_path, "r", encoding="utf-8") as fh:
                 reg = yaml.safe_load(fh) or {}
             self.tools_registry = {t.get("name"): t for t in reg.get("tools", []) if isinstance(t, dict)}
+            self._log("Loaded tools registry:", self.tools_registry_path, "(tools:", len(self.tools_registry), ")")
         else:
             self.tools_registry = {}
 
@@ -66,6 +81,9 @@ class WorkflowExecutor:
 
             if name:
                 self.vars[name] = content_val if content_val is not None else None
+
+        # Log initial variables (only those set) for visibility
+        self._log("Initial variables after inputs/defaults:", {k: v for k, v in self.vars.items() if v is not None})
 
         # If any inputs remain unset, try to populate defaults from
         # a companion agent_spec.yaml (commonly written to memory/agent_spec.yaml).
@@ -145,6 +163,8 @@ class WorkflowExecutor:
             raise WorkflowExecutionError(f"Tool registry entry for '{tool_name}' missing module/function")
 
         # First, try normal import
+        # Verbose: log intent to import
+        self._log("Importing tool callable:", module_name, func_name)
         try:
             mod = importlib.import_module(module_name)
         except Exception:
@@ -154,16 +174,11 @@ class WorkflowExecutor:
                 module_rel_path = os.path.join(repo_root, *module_name.split(".")) + ".py"
                 if os.path.exists(module_rel_path):
                     try:
-                        # Use SourceFileLoader which tends to be more reliable for
-                        # loading modules from a known file path (handles packages
-                        # and dotted names more robustly across Python versions).
                         loader = importlib_machinery.SourceFileLoader(module_name, module_rel_path)
                         spec = importlib_util.spec_from_loader(module_name, loader)
                         if spec:
                             mod = importlib_util.module_from_spec(spec)
                             loader.exec_module(mod)
-                            # register under the dotted module name so later
-                            # getattr(mod, ..) works and subsequent imports may reuse it
                             sys.modules[module_name] = mod
                         else:
                             mod = None
@@ -189,10 +204,14 @@ class WorkflowExecutor:
             except Exception as exc:
                 raise WorkflowExecutionError(f"Failed to import module '{module_name}' for tool '{tool_name}': {exc}") from exc
 
+        self._log("Imported module:", module_name)
+
         try:
             func = getattr(mod, func_name)
         except AttributeError as exc:
             raise WorkflowExecutionError(f"Module '{module_name}' does not export function '{func_name}' for tool '{tool_name}'") from exc
+
+        self._log("Resolved callable:", f"{module_name}.{func_name}")
 
         return func
 
@@ -210,6 +229,7 @@ class WorkflowExecutor:
         if inputs:
             for k, v in inputs.items():
                 self.vars[k] = v
+        self._log("Applied runtime inputs:", inputs or {})
 
         steps = self.workflow.get("steps", [])
         if not isinstance(steps, list):
@@ -232,6 +252,8 @@ class WorkflowExecutor:
                 resolved = self._resolve_template(raw_val)
                 kwargs[arg_name] = resolved
 
+            self._log(f"Step {step_id}: calling tool '{tool_name}' with args:", kwargs)
+
             try:
                 result = func(**kwargs)
             except TypeError:
@@ -245,6 +267,8 @@ class WorkflowExecutor:
                     raise WorkflowExecutionError(f"Error calling tool '{tool_name}' in step '{step_id}': {exc}") from exc
             except Exception as exc:
                 raise WorkflowExecutionError(f"Error executing tool '{tool_name}' in step '{step_id}': {exc}") from exc
+
+            self._log(f"Step {step_id} completed. Output stored to variable:", output_var)
 
             if output_var:
                 self.vars[output_var] = result
@@ -284,7 +308,7 @@ def _parse_cli_inputs(pairs: list[str]) -> Dict[str, Any]:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python workflow_executor.py <workflow.yaml> [--tools memory/tools.yaml] [--input key=value]")
+        print("Usage: python workflow_executor.py <workflow.yaml> [--tools memory/tools.yaml] [--input key=value] [--verbose]")
         sys.exit(1)
 
     wf_path = sys.argv[1]
@@ -292,6 +316,7 @@ if __name__ == "__main__":
     inputs: list[str] = []
     extra = sys.argv[2:]
     i = 0
+    verbose = False
     while i < len(extra):
         tok = extra[i]
         if tok == "--tools" and i + 1 < len(extra):
@@ -300,10 +325,16 @@ if __name__ == "__main__":
         elif tok == "--input" and i + 1 < len(extra):
             inputs.append(extra[i + 1])
             i += 2
+        elif tok == "--verbose":
+            verbose = True
+            i += 1
         else:
             i += 1
 
     execr = WorkflowExecutor(workflow_path=wf_path, tools_registry_path=tools_path)
+    if verbose:
+        execr.set_verbose(True)
+
     try:
         result = execr.run(inputs=_parse_cli_inputs(inputs))
     except WorkflowExecutionError as exc:

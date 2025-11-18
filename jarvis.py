@@ -1,29 +1,36 @@
 import sys
-from tools.tool_03 import fetch_text
-from tools.tool_04 import describe_text
+from tools.tool_06 import geocode_place
+from tools.tool_05 import get_current_weather
+from tools.tool_07 import describe_weather
 
-def main(url):
+def main(place):
+    # Step 1: Geocode the place
     try:
-        # Step 1: Fetch text/html content from the URL
-        fetched_text = fetch_text(url=url, timeout=10.0)
+        geocode_result = geocode_place(name=place, limit=1, timeout=10.0)
     except Exception as e:
-        print(f"Error in fetch_text: {e}", file=sys.stderr)
+        print(f"Error in geocoding place '{place}': {e}", file=sys.stderr)
         sys.exit(1)
 
+    # Step 2: Get current weather (uses memory/location.json from geocode_place)
     try:
-        # Step 2: Generate a concise description of the fetched text (max 3 sentences)
-        text_description = describe_text(text=fetched_text, max_sentences=3)
+        weather_data = get_current_weather(timezone='auto')
     except Exception as e:
-        print(f"Error in describe_text: {e}", file=sys.stderr)
+        print(f"Error in getting current weather: {e}", file=sys.stderr)
         sys.exit(1)
 
-    # Output the description
-    print(text_description)
-    return text_description
+    # Step 3: Describe weather (uses memory/current_weather_data.json by default)
+    try:
+        weather_description = describe_weather(max_sentences=2)
+    except Exception as e:
+        print(f"Error in describing weather: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print(weather_description)
+    return weather_description
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python jarvis.py <url>", file=sys.stderr)
+    if len(sys.argv) < 2:
+        print("Usage: python jarvis.py <place>", file=sys.stderr)
         sys.exit(1)
-    url = sys.argv[1]
-    main(url)
+    place = sys.argv[1]
+    main(place)

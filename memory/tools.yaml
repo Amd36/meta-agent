@@ -88,3 +88,86 @@ tools:
     errors:
       - type: DescribeTextError
         description: Raised when the text description cannot be generated (LLM errors, invalid input, etc.).
+
+  - name: get_current_weather
+    module: tools.tool_05
+    function: get_current_weather
+    ID: 05
+    description: Fetch current weather data for provided coordinates using Open-Meteo and persist the JSON to memory/. If latitude/longitude are omitted the tool will attempt to read `memory/location.json` (geocoding output) and use the first result.
+    inputs:
+      - name: latitude
+        type: float
+        required: false
+        description: Decimal latitude (e.g. 23.8041). If omitted the tool will try to read `memory/location.json`.
+      - name: longitude
+        type: float
+        required: false
+        description: Decimal longitude (e.g. 90.4152). If omitted the tool will try to read `memory/location.json`.
+      - name: timezone
+        type: string
+        required: false
+        default: auto
+        description: Timezone string passed to the API (default 'auto').
+      - name: start_date
+        type: string
+        required: false
+        description: Optional start date (YYYY-MM-DD) for forecast window.
+      - name: end_date
+        type: string
+        required: false
+        description: Optional end date (YYYY-MM-DD) for forecast window.
+    output:
+      type: object
+      description: Dictionary containing location metadata and a `current` sub-dictionary with weather variables; includes `saved_path` with the persisted JSON file path.
+    errors:
+      - type: WeatherToolError
+        description: Raised when required dependencies are missing, network requests fail, or persisting to memory/ fails.
+
+  - name: geocode_place
+    module: tools.tool_06
+    function: geocode_place
+    ID: 06
+    description: Lookup geographic coordinates for a place name using the Open-Meteo Geocoding API and persist the response to `memory/location.json`.
+    inputs:
+      - name: name
+        type: string
+        required: true
+        description: Place name to geocode (e.g. 'Dhaka').
+      - name: limit
+        type: int
+        required: false
+        default: 1
+        description: Maximum number of results to return from the geocoding API.
+      - name: timeout
+        type: float
+        required: false
+        default: 10.0
+        description: HTTP request timeout in seconds.
+    output:
+      type: object
+      description: Parsed JSON response from the geocoding API; includes a `saved_path` pointing to `memory/location.json`.
+    errors:
+      - type: GeocodeError
+        description: Raised when the geocoding request fails, returns no results, or cannot be persisted.
+
+  - name: describe_weather
+    module: tools.tool_07
+    function: describe_weather
+    ID: 07
+    description: Read a saved weather JSON (default `memory/current_weather_data.json`) and generate a concise natural-language description using an LLM; includes agent constraints from `memory/agent_spec.yaml` when available.
+    inputs:
+      - name: source
+        type: string
+        required: false
+        description: Path to the weather JSON file. If omitted the tool uses `memory/current_weather_data.json`.
+      - name: max_sentences
+        type: int
+        required: false
+        default: 3
+        description: Target number of sentences in the generated description.
+    output:
+      type: string
+      description: A concise, factual natural-language description of the current weather conditions.
+    errors:
+      - type: DescribeWeatherError
+        description: Raised when the description cannot be generated (missing file, parse errors, LLM errors, or missing API key).

@@ -1,42 +1,41 @@
 agent:
-  name: Jarvis
-  goal: Describe an image from a public URL in academic language using one sentence.
+  name: Arion
+  goal: Search the web with a provided public URL and describe essential information.
 
 inputs:
-  - name: image_url
+  - name: url
     type: string
-    content: https://img.freepik.com/premium-photo/group-university-students-working-outside-together_625516-1031.jpg
-    description: Public URL of the image to be described.
+    content: https://medium.com/tech-talk-with-chatgpt/everything-you-need-to-know-about-static-in-programming-a12dc33d9e94
+    description: Public URL to fetch and summarize essential information from.
 
 outputs:
-  - name: description
+  - name: explanation
     type: string
-    description: Natural language description of the image in one academic-sounding sentence.
+    description: Essential information from the provided URL, described in 30 words.
 
 tools:
-  - name: fetch_image
-    description: Download image bytes from a public URL.
+  - name: fetch_text
+    description: Fetch text/html content from a public URL.
     args:
       - name: url
         type: string
       - name: timeout
         type: float
     returns:
-      type: bytes
+      type: string
     errors:
-      type: FetchImageError
-  - name: describe_image
-    description: Generate a natural language description of an image.
+      type: FetchTextError
+  - name: describe_text
+    description: Generate a concise description of text or HTML using an LLM.
     args:
-      - name: image
-        type: bytes
-      - name: max_words
+      - name: text
+        type: string
+      - name: max_sentences
         type: int
     returns:
       type: string
     errors:
-      type: DescribeImageError
+      type: DescribeTextError
 
 constraints:
-  - The explanation must be in one sentence.
-  - The description must sound academic.
+  - Explanation must be in 30 words.

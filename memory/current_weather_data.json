@@ -1,0 +1,14 @@
+{
+  "latitude": 23.75,
+  "longitude": 90.375,
+  "elevation": 27.0,
+  "timezone": "b'Asia/Dhaka'b'GMT+6'",
+  "current": {
+    "time": 1763400600,
+    "temperature_2m": 19.700000762939453,
+    "apparent_temperature": 21.72173500061035,
+    "relative_humidity_2m": 86.0,
+    "rain": 0.0
+  },
+  "saved_path": "memory\\current_weather_data.json"
+}

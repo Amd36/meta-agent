@@ -1,13 +1,11 @@
 AGENT:
-  Jarvis is an agent who can describe the image that he gets from a public url!
+  Arion is An agent that can search the web with a provided public URL and describe essential information.
 INPUTS:
-  string 
-  - https://img.freepik.com/premium-photo/group-university-students-working-outside-together_625516-1031.jpg
+  url 
+  - https://medium.com/tech-talk-with-chatgpt/everything-you-need-to-know-about-static-in-programming-a12dc33d9e94
 
 OUTPUTS:
   string 
-  - Natural language description of the image.
 
 CONSTRAINTS:
-  - explanation must be in 1 sentence.
-  - make is sound more academic.
+  - explanation must be in 30 words.
