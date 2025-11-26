@@ -5,7 +5,7 @@ agent:
 inputs:
   - name: url
     type: string
-    content: https://medium.com/tech-talk-with-chatgpt/everything-you-need-to-know-about-static-in-programming-a12dc33d9e94
+    content: https://minuterice.com/products/white-rice-instant/
     description: Public URL to fetch and summarize essential information from.
 
 outputs:

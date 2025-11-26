@@ -1,0 +1,7 @@
+name: agent_env
+channels:
+  - https://repo.anaconda.com/pkgs/main
+  - https://repo.anaconda.com/pkgs/r
+dependencies:
+  - python==3.10
+prefix: /home/junayed/anaconda3/envs/agent_env
